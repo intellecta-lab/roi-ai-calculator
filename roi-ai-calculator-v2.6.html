@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>Калькулятор ROI AI Автоматизации</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f6f7f8; --panel:#ffffff; --text:#1f2937; --muted:#6b7280; --accent:#0aa69e; --accent-weak:#d2f1ef; --border:#e5e7eb; --ok:#16a34a; --warn:#f59e0b; --bad:#ef4444; --shadow:0 10px 24px rgba(2,6,23,.06); --radius:14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter",system-ui,Segoe UI,Roboto,Arial,sans-serif}
+    .wrap{min-height:100%;display:flex;flex-direction:column}
+    header{position:sticky;top:0;background:rgba(255,255,255,.7);backdrop-filter:saturate(1.2) blur(10px);border-bottom:1px solid var(--border);z-index:10}
+    .container{max-width:1200px;margin:0 auto;padding:18px 20px}
+    h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.2px}
+    main{flex:1}
+
+    .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;padding:20px}
+    @media (max-width:980px){.grid{grid-template-columns:1fr}}
+
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .panel>h2{margin:0;padding:16px 18px;border-bottom:1px solid var(--border);font-size:16px;color:#0f172a}
+    .content{padding:16px 18px 20px}
+
+    .rows{display:grid;gap:12px}
+    .row{display:grid;grid-template-columns:1.4fr 220px;gap:12px;align-items:center}
+    .row .label{font-size:19.5px}
+    .row .label .auto{font-size:12px;margin-left:8px;color:#03635e;user-select:none}
+    .row .label .auto input{vertical-align:middle;margin-right:4px}
+    .row input[type=number], .row input[type=text]{width:100%;background:#fff;border:1px solid var(--border);border-radius:10px;color:#1f2937;padding:10px 12px;font-size:16px;outline:none;transition:border-color .15s, box-shadow .15s}
+    .row input[type=number]:focus, .row input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,166,158,.18)}
+    .row.readonly input{background:#fafafa;border-style:dashed;color:#374151}
+    .hint{font-size:12px;color:#6b7280;margin-top:8px}
+
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    button{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:10px;padding:10px 14px;font-size:14px;cursor:pointer;transition:transform .05s ease, filter .15s}
+    button:hover{filter:brightness(1.05)}
+    button:active{transform:translateY(1px)}
+    .btn-secondary{background:#ffffff;color:#0f172a;border-color:var(--border)}
+
+    .results{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+    @media (max-width:680px){.results{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg,#ffffff,#fbfbfb);border:1px solid var(--border);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+    .card .k{display:flex;align-items:center;gap:8px;font-size:18px;color:#334155;margin-bottom:6px}
+    .emoji{font-size:18px}
+    .card .v{font-size:22px;font-weight:700;letter-spacing:.3px;text-align:center;margin-top:auto}
+
+    .footer{opacity:.85;font-size:12px;text-align:center;padding:22px;color:#475569}
+
+    .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--accent-weak);border:1px solid #bce7e4;color:#03635e;font-size:11px;margin-left:6px}
+    .notice{margin-top:10px;padding:10px 12px;border:1px dashed #9ddbd6;border-radius:10px;background:#f3fbfb;color:#065f5b}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="container" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <h1>Калькулятор ROI AI Автоматизации <span class="badge">v2.6</span></h1>
+      <div class="hint">День → месяц = ×20 рабочих дней</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container grid">
+      <!-- Ввод -->
+      <section class="panel" aria-label="Ввод данных">
+        <h2>Входные данные</h2>
+        <div class="content">
+          <div class="rows">
+            <div class="row"><div class="label">Средний чек клиента (RUB)</div><input id="a" type="text" inputmode="decimal" value="0"></div>
+            <div class="row"><div class="label">Количество обращений в месяц (чел)</div><input id="n" type="text" inputmode="decimal" value="0"></div>
+            <div class="row"><div class="label">Потери в месяц на не отвеченные (%)</div><input id="loss_pct" type="text" inputmode="decimal" value="0"></div>
+            <div class="row readonly"><div class="label">Потери в месяц клиентов на не отвеченные (чел) <span class="badge">авто</span></div><input id="loss_cnt" type="text" inputmode="decimal" readonly></div>
+
+            <div class="row"><div class="label">Кол-во обращений в продажи с потерянных (чел) <label class="auto"><input id="lost_sales_auto" type="checkbox" checked>авто</label></div><input id="lost_sales_cnt" type="text" inputmode="decimal" value="0"></div>
+
+            <div class="row"><div class="label">% конверсии обращений в продажи (%)</div><input id="conv_pct" type="text" inputmode="decimal" value="0"></div>
+            <div class="row readonly"><div class="label">Кол-во обращений в продажи (чел) <span class="badge">авто</span></div><input id="sales_cnt" type="text" inputmode="decimal" readonly></div>
+            <div class="row readonly"><div class="label">Выручка в месяц (RUB) <span class="badge">авто</span></div><input id="rev" type="text" readonly></div>
+
+            <div class="row"><div class="label">Стоимость внедрения AI в бизнес (RUB)</div><input id="capex" type="text" inputmode="numeric" value="0"></div>
+
+            <div class="row"><div class="label">Время на выполнение рутинной задачи до AI в день (часов)</div><input id="t_before_day" type="text" inputmode="decimal" value="0"></div>
+            <div class="row readonly"><div class="label">Время на выполнение рутинной задачи до AI в месяц (часов) <span class="badge">авто ×20</span></div><input id="t_before_month" type="text" readonly></div>
+
+            <div class="row"><div class="label">Время на выполнение задачи после внедрения в день AI (часов)</div><input id="t_after_day" type="text" inputmode="decimal" value="0"></div>
+            <div class="row readonly"><div class="label">Время на выполнение задачи после внедрения в месяц AI (часов) <span class="badge">авто ×20</span></div><input id="t_after_month" type="text" readonly></div>
+
+            <div class="row"><div class="label">Чистая прибыль, %</div><input id="nm" type="text" inputmode="decimal" value="0"></div>
+
+            <div class="row"><div class="label">Стоимость часа работы сотрудника (RUB)</div><input id="hour_cost" type="text" inputmode="numeric" value="0"></div>
+          </div>
+          <div class="actions">
+            <button id="calcBtn" type="button">🚀 Рассчитать ROI</button>
+            <button id="resetBtn" type="button" class="btn-secondary">Очистить форму</button>
+            <button id="shareBtn" type="button" class="btn-secondary" title="Скопировать ссылку с параметрами">Скопировать ссылку</button>
+          </div>
+          <div id="notice" class="notice" style="display:none"></div>
+        </div>
+      </section>
+
+      <!-- Результаты -->
+      <section class="panel" aria-label="Результаты">
+        <h2>Результаты расчёта</h2>
+        <div class="content">
+          <div class="results">
+            <div class="card"><div class="k"><span class="emoji">⏳</span><span>Освободившееся время в месяц после внедрения AI</span></div><div class="v" id="time_saved">—</div></div>
+            <div class="card"><div class="k"><span class="emoji">💵</span><span>Экономия на зарплате (RUB/мес)</span></div><div class="v" id="salary_save">—</div></div>
+            <div class="card"><div class="k"><span class="emoji">📈</span><span>Дополнительная выручка за месяц</span></div><div class="v" id="add_rev_m">—</div></div>
+            <div class="card"><div class="k"><span class="emoji">💎</span><span>Дополнительная выручка за год</span></div><div class="v" id="add_rev_y">—</div></div>
+            <div class="card"><div class="k"><span class="emoji">💹</span><span>Дополнительная Чистая прибыль за месяц</span></div><div class="v" id="add_np_m">—</div></div>
+            <div class="card"><div class="k"><span class="emoji">🏆</span><span>Дополнительная Чистая прибыль за год</span></div><div class="v" id="add_np_y">—</div></div>
+            <div class="card"><div class="k"><span class="emoji">🎯</span><span>Окупаемость инвестиций за внедрение (мес)</span></div><div class="v" id="payback">—</div></div>
+          </div>
+          <div class="hint" id="diag"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <div class="footer">Модель: потерянные обращения × конверсия × средний чек дают «Доп. выручку/мес». Учтена экономия на зарплате как «стоимость часа × сэкономленные часы». Без учёта влияния скорости ответа и OPEX.</div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const removeSpaces = s => String(s||'').replace(/[   ]/g,'');
+  const toNumber = s => { const t = removeSpaces(String(s)).replace(',', '.'); const v = parseFloat(t); return Number.isFinite(v) ? v : 0; };
+  const clamp = (v,min,max)=> Math.min(max, Math.max(min, v||0));
+  const fmtIntRu = n => (Math.round(n)||0).toLocaleString('ru-RU');
+  const fmtRUB = n => new Intl.NumberFormat('ru-RU', {style:'currency', currency:'RUB', maximumFractionDigits:0}).format(Math.max(0, Math.round(n||0)));
+
+  // Avoid History API in sandbox
+  const SANDBOX = (()=>{ try{ return !/^https?:/i.test(location.protocol); }catch(e){ return true; } })();
+
+  // ---------- Модель ----------
+  function computeModel({A,N,LossPct,ConvPct,CAPEX,NM,Tbd,Tad,HourCost,LostSalesManual,LostSalesAuto}){
+    const LossCnt = N * (LossPct/100);
+    const autoLostSales = LossCnt * (ConvPct/100);
+    const LostSalesFromLost = LostSalesAuto ? autoLostSales : LostSalesManual; // ручной оверрайд
+    const SalesCnt = N * (ConvPct/100);
+    const REV = SalesCnt * A;
+
+    const Tb = Tbd * 20;
+    const Ta = Tad * 20;
+
+    const Time_saved_month = Math.max(0, Tb - Ta);
+    const AddRevenue_month = LostSalesFromLost * A;
+    const AddRevenue_year  = 12 * AddRevenue_month;
+    const AddNetProfit_month = AddRevenue_month * (NM/100);
+    const AddNetProfit_year  = 12 * AddNetProfit_month;
+    const Payback_months = AddNetProfit_month > 0 ? (CAPEX / AddNetProfit_month) : Infinity;
+    const SalarySaving_month = HourCost * Time_saved_month;
+
+    return {LossCnt, LostSalesFromLost, SalesCnt, REV, Tb, Ta, Time_saved_month, AddRevenue_month, AddRevenue_year, AddNetProfit_month, AddNetProfit_year, Payback_months, SalarySaving_month};
+  }
+
+  const el = {
+    a: $('a'), n: $('n'), loss_pct: $('loss_pct'), conv_pct: $('conv_pct'),
+    loss_cnt: $('loss_cnt'), lost_sales_cnt: $('lost_sales_cnt'), lost_sales_auto: $('lost_sales_auto'), sales_cnt: $('sales_cnt'), rev: $('rev'), capex: $('capex'),
+    t_before_day: $('t_before_day'), t_before_month: $('t_before_month'), t_after_day: $('t_after_day'), t_after_month: $('t_after_month'),
+    nm: $('nm'), hour_cost: $('hour_cost'),
+
+    calcBtn: $('calcBtn'), resetBtn: $('resetBtn'), shareBtn: $('shareBtn'),
+    time_saved: $('time_saved'), salary_save: $('salary_save'), add_rev_m: $('add_rev_m'), add_rev_y: $('add_rev_y'), add_np_m: $('add_np_m'), add_np_y: $('add_np_y'), payback: $('payback'),
+    diag: $('diag'), notice: $('notice')
+  };
+
+  const stateKeys = ['a','n','loss_pct','conv_pct','capex','t_before_day','t_after_day','nm','hour_cost','lost_sales_cnt','lost_sales_auto'];
+
+  function numFromInput(input, min=0, max=Number.MAX_SAFE_INTEGER){
+    const v = clamp(toNumber(input.value), min, max);
+    // Не форматируем текстовые поля на лету, чтобы не мешать вводу (особенно с запятой)
+    if (input.type === 'number') input.value = v; 
+    return v;
+  }
+
+  // Форматирование денежных инпутов (capex, rev)
+  function formatMoneyField(input, value){ input.value = fmtIntRu(value); }
+  function unformatMoneyField(input){ input.value = removeSpaces(input.value); }
+
+  function recalc(){
+    const A = numFromInput(el.a,0,10_000_000);
+    const N = numFromInput(el.n,0,100_000);
+    const LossPct = numFromInput(el.loss_pct,0,100);
+    const ConvPct = numFromInput(el.conv_pct,0,100);
+    const CAPEX = numFromInput(el.capex,0,10_000_000);
+    const Tbd = numFromInput(el.t_before_day,0,1000);
+    const Tad = numFromInput(el.t_after_day,0,1000);
+    const NM = numFromInput(el.nm,0,100);
+    const HourCost = numFromInput(el.hour_cost,0,10_000_000);
+
+    const LostSalesManual = numFromInput(el.lost_sales_cnt,0,100_000);
+    const LostSalesAuto = !!el.lost_sales_auto.checked;
+
+    const m = computeModel({A,N,LossPct,ConvPct,CAPEX,NM,Tbd,Tad,HourCost,LostSalesManual,LostSalesAuto});
+
+    // helper: показываем 0 без десятичной точки, иначе 1 знак после запятой
+    const fmtAuto = v => (Math.abs(v) < 1e-9 ? '0' : v.toFixed(1));
+
+    // Автополя отображение
+    el.loss_cnt.value = fmtAuto(m.LossCnt);
+    if (LostSalesAuto) el.lost_sales_cnt.value = fmtAuto(m.LostSalesFromLost);
+    el.sales_cnt.value = fmtAuto(m.SalesCnt);
+    el.rev.value = fmtIntRu(m.REV);
+    el.t_before_month.value = fmtAuto(m.Tb);
+    el.t_after_month.value  = fmtAuto(m.Ta);
+
+    // Результаты
+    el.time_saved.textContent = Math.round(m.Time_saved_month) + ' ч/мес'; // только целые
+    el.salary_save.textContent = fmtRUB(m.SalarySaving_month) + '/мес';
+    el.add_rev_m.textContent = fmtRUB(m.AddRevenue_month) + '/мес';
+    el.add_rev_y.textContent = fmtRUB(m.AddRevenue_year) + '/год';
+    el.add_np_m.textContent  = fmtRUB(m.AddNetProfit_month) + '/мес';
+    el.add_np_y.textContent  = fmtRUB(m.AddNetProfit_year) + '/год';
+    el.payback.textContent   = (m.Payback_months===Infinity)? '—' : (Math.round(m.Payback_months*100)/100).toFixed(2);
+
+    el.diag.innerHTML = `Потерянные обращения: <b>${fmtAuto(m.LossCnt)}</b> · Потерянные продажи (чел): <b>${fmtAuto(m.LostSalesFromLost)}</b> · Продаж в месяц: <b>${fmtAuto(m.SalesCnt)}</b> · Текущая выручка: <b>${fmtRUB(m.REV)}</b>`;
+  }
+
+  function reset(){
+    ['a','n','loss_pct','conv_pct','capex','t_before_day','t_after_day','nm','hour_cost','lost_sales_cnt'].forEach(k=> el[k].value = '0');
+    el.lost_sales_auto.checked = true;
+    recalc();
+  }
+
+  function share(){
+    const qs = new URLSearchParams();
+    stateKeys.forEach(k=> qs.set(k, el[k].type==='text' ? removeSpaces(el[k].value) : el[k].value));
+    const url = (SANDBOX ? '?' : location.origin + location.pathname + '?') + qs.toString();
+    navigator.clipboard.writeText(url).then(()=>{ el.notice.style.display='block'; el.notice.textContent='Параметры скопированы в буфер обмена.'; setTimeout(()=>{ el.notice.style.display='none'; }, 1500); }).catch(()=>{ prompt('Скопируйте ссылку с параметрами:', url); });
+  }
+
+  function loadFromQuery(){
+    const qs = new URLSearchParams(location.search);
+    stateKeys.forEach(k=>{ if(qs.has(k)) el[k].value = qs.get(k); });
+    // чекбокс
+    if (qs.has('lost_sales_auto')) el.lost_sales_auto.checked = (qs.get('lost_sales_auto') !== 'false');
+  }
+
+  // Слушатели
+  ['input','change'].forEach(evt=>{
+    [el.a,el.n,el.loss_pct,el.conv_pct,el.capex,el.t_before_day,el.t_after_day,el.nm,el.hour_cost,el.lost_sales_cnt,el.lost_sales_auto].forEach(node=> node.addEventListener(evt,recalc));
+  });
+  el.calcBtn.addEventListener('click', recalc);
+  el.resetBtn.addEventListener('click', reset);
+  el.shareBtn.addEventListener('click', share);
+
+  // Денежные поля: формат на blur, снятие форматирования на focus (для удобства ввода)
+  el.capex.addEventListener('focus', ()=> unformatMoneyField(el.capex));
+  el.capex.addEventListener('blur', ()=> formatMoneyField(el.capex, toNumber(el.capex.value)));
+  el.a.addEventListener('focus', ()=> unformatMoneyField(el.a));
+  el.a.addEventListener('blur', ()=> formatMoneyField(el.a, toNumber(el.a.value)));
+
+  loadFromQuery();
+  // Начальное форматирование денежных полей
+  formatMoneyField(el.capex, toNumber(el.capex.value));
+  formatMoneyField(el.a, toNumber(el.a.value));
+  recalc();
+})();
+</script>
+</body>
+</html>
